@@ -1,0 +1,514 @@
+/* ============================================================
+   /mastermind funnel — all styles scoped under .mmlp
+   (convention: never leak landing styles into the portal app)
+   ============================================================ */
+
+.mmlp *, .mmlp *::before, .mmlp *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+.mmlp {
+  --bg:        #080808;
+  --bg-1:      #0f0f0f;
+  --bg-2:      #181818;
+  --bg-3:      #222222;
+  --gold:      #C9A227;
+  --gold-lt:   #E8C84A;
+  --gold-dk:   #9A7A18;
+  --gold-glow: rgba(201, 162, 39, 0.18);
+  --gold-dim:  rgba(201, 162, 39, 0.10);
+  --text:      #FFFFFF;
+  --text-2:    #9A9A9A;
+  --text-3:    #555555;
+  --radius:    20px;
+  --ease:      cubic-bezier(0.16, 1, 0.3, 1);
+
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.mmlp a { color: inherit; }
+
+.mmlp .container { max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+.mmlp .gold { color: var(--gold); }
+
+.mmlp .section-eyebrow {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 3.5px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 18px;
+}
+.mmlp .section-title {
+  font-size: clamp(28px, 4.2vw, 46px);
+  font-weight: 800;
+  letter-spacing: -1.2px;
+  line-height: 1.12;
+  margin-bottom: 16px;
+}
+
+/* ── Buttons ── */
+.mmlp .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 800;
+  border-radius: 12px;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), background 0.25s var(--ease);
+  text-decoration: none;
+}
+.mmlp .btn-gold {
+  background: linear-gradient(135deg, var(--gold-lt), var(--gold));
+  color: #0a0a0a;
+  box-shadow: 0 6px 28px var(--gold-glow);
+}
+.mmlp .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 10px 36px rgba(201, 162, 39, 0.3); }
+.mmlp .btn-gold:disabled { opacity: 0.65; cursor: wait; transform: none; }
+.mmlp .btn-sm { font-size: 13px; padding: 10px 18px; }
+.mmlp .btn-lg { font-size: 16px; padding: 17px 36px; letter-spacing: 0.2px; }
+
+/* ── Nav ── */
+.mmlp .mm-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(8, 8, 8, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.mmlp .mm-nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+.mmlp .mm-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.2px;
+}
+.mmlp .mm-brand img { display: block; }
+
+/* ── Hero ── */
+.mmlp .mm-hero {
+  position: relative;
+  text-align: center;
+  padding: 84px 0 70px;
+  background:
+    radial-gradient(58% 55% at 50% 0%, rgba(201, 162, 39, 0.12) 0%, transparent 70%),
+    var(--bg);
+}
+.mmlp .mm-pill {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--gold-lt);
+  background: var(--gold-dim);
+  border: 1px solid rgba(201, 162, 39, 0.35);
+  border-radius: 999px;
+  padding: 9px 18px;
+  margin-bottom: 26px;
+}
+.mmlp .mm-hero h1 {
+  font-size: clamp(32px, 5.4vw, 60px);
+  font-weight: 900;
+  letter-spacing: -1.8px;
+  line-height: 1.08;
+  max-width: 880px;
+  margin: 0 auto 20px;
+}
+.mmlp .mm-hero-sub {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-2);
+  line-height: 1.65;
+  max-width: 660px;
+  margin: 0 auto 30px;
+}
+.mmlp .mm-hero-sub strong { color: var(--text); font-weight: 700; }
+.mmlp .mm-hero-cta { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 44px; }
+.mmlp .mm-cta-note { font-size: 12.5px; color: var(--text-3); letter-spacing: 0.4px; }
+.mmlp .mm-trust {
+  display: flex;
+  justify-content: center;
+  gap: clamp(24px, 6vw, 72px);
+  flex-wrap: wrap;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding-top: 32px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.mmlp .mm-trust div { display: flex; flex-direction: column; gap: 4px; }
+.mmlp .mm-trust strong { font-size: clamp(24px, 3vw, 32px); font-weight: 800; color: var(--gold); letter-spacing: -0.5px; }
+.mmlp .mm-trust span { font-size: 12px; color: var(--text-2); letter-spacing: 0.4px; text-transform: uppercase; }
+
+/* ── Sections ── */
+.mmlp .mm-section { padding: 76px 0; }
+.mmlp .mm-section.alt { background: var(--bg-1); }
+
+/* ── Offer stack ── */
+.mmlp .mm-offer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 34px;
+  align-items: start;
+}
+.mmlp .mm-offer-card {
+  position: relative;
+  background: var(--bg-2);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius);
+  padding: 30px 26px;
+}
+.mmlp .mm-offer-card.featured {
+  background: linear-gradient(160deg, rgba(201, 162, 39, 0.14), var(--bg-2) 55%);
+  border-color: rgba(201, 162, 39, 0.45);
+  box-shadow: 0 12px 44px rgba(201, 162, 39, 0.10);
+}
+.mmlp .mm-offer-badge {
+  position: absolute;
+  top: -12px;
+  right: 18px;
+  background: linear-gradient(135deg, var(--gold-lt), var(--gold));
+  color: #0a0a0a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+.mmlp .mm-offer-icon { font-size: 30px; margin-bottom: 14px; }
+.mmlp .mm-offer-card h3 { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; margin-bottom: 10px; }
+.mmlp .mm-offer-card p { font-size: 14px; color: var(--text-2); line-height: 1.65; }
+.mmlp .mm-offer-card ul { list-style: none; margin: 12px 0 14px; }
+.mmlp .mm-offer-card ul li {
+  position: relative;
+  font-size: 13.5px;
+  color: var(--text);
+  line-height: 1.5;
+  padding: 5px 0 5px 24px;
+}
+.mmlp .mm-offer-card ul li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--gold);
+  font-weight: 800;
+}
+.mmlp .mm-nocard { font-size: 12.5px !important; color: var(--gold-lt) !important; font-weight: 700; letter-spacing: 0.3px; }
+
+/* ── Pillars ── */
+.mmlp .mm-pillar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 34px;
+}
+.mmlp .mm-pillar-card {
+  background: var(--bg-2);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius);
+  padding: 30px 26px;
+  transition: transform 0.3s var(--ease), border-color 0.3s var(--ease);
+}
+.mmlp .mm-pillar-card:hover { transform: translateY(-4px); border-color: rgba(201, 162, 39, 0.35); }
+.mmlp .mm-pillar-num {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: var(--gold-dk);
+  margin-bottom: 12px;
+}
+.mmlp .mm-pillar-card h3 { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; color: var(--gold); margin-bottom: 10px; }
+.mmlp .mm-pillar-card p { font-size: 14px; color: var(--text-2); line-height: 1.65; }
+.mmlp .mm-pillar-note { margin-top: 26px; font-size: 14.5px; color: var(--text-2); font-style: italic; max-width: 640px; }
+
+/* ── About ── */
+.mmlp .mm-about {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 48px;
+  align-items: center;
+}
+.mmlp .mm-john {
+  width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid rgba(201, 162, 39, 0.25);
+  display: block;
+}
+.mmlp .mm-about-p { font-size: 15px; color: var(--text-2); line-height: 1.7; margin-bottom: 14px; }
+.mmlp .mm-about-p strong { color: var(--text); }
+.mmlp .mm-about-quote {
+  margin-top: 20px;
+  font-size: 18px;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--gold-lt);
+  border-left: 3px solid var(--gold);
+  padding-left: 16px;
+  line-height: 1.5;
+}
+
+/* ── Steps ── */
+.mmlp .mm-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 34px;
+}
+.mmlp .mm-step {
+  background: var(--bg-2);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius);
+  padding: 28px 24px;
+}
+.mmlp .mm-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--gold-dim);
+  border: 1px solid rgba(201, 162, 39, 0.4);
+  color: var(--gold);
+  font-weight: 800;
+  font-size: 16px;
+  margin-bottom: 14px;
+}
+.mmlp .mm-step h3 { font-size: 17px; font-weight: 800; margin-bottom: 8px; }
+.mmlp .mm-step p { font-size: 13.5px; color: var(--text-2); line-height: 1.6; }
+
+/* ── Form ── */
+.mmlp .mm-form-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 48px;
+  align-items: start;
+}
+.mmlp .mm-form-sub { font-size: 15px; color: var(--text-2); line-height: 1.7; margin-bottom: 22px; }
+.mmlp .mm-form-checklist { list-style: none; }
+.mmlp .mm-form-checklist li {
+  position: relative;
+  font-size: 14.5px;
+  padding: 7px 0 7px 28px;
+  color: var(--text);
+}
+.mmlp .mm-form-checklist li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--gold);
+  font-weight: 800;
+  font-size: 16px;
+}
+.mmlp .mm-form {
+  background: var(--bg-2);
+  border: 1px solid rgba(201, 162, 39, 0.28);
+  border-radius: var(--radius);
+  padding: 32px 30px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+}
+.mmlp .mm-form label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-2);
+  margin: 0 0 7px;
+}
+.mmlp .mm-form input[type='text'],
+.mmlp .mm-form input[type='email'],
+.mmlp .mm-form input[type='tel'] {
+  width: 100%;
+  background: var(--bg-1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 11px;
+  padding: 13px 15px;
+  color: var(--text);
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  margin-bottom: 18px;
+  transition: border-color 0.2s ease;
+}
+.mmlp .mm-form input:focus { border-color: var(--gold); }
+.mmlp .mm-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.mmlp .mm-consent {
+  display: flex !important;
+  gap: 10px;
+  align-items: flex-start;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--text-2) !important;
+  line-height: 1.55;
+  margin: 2px 0 20px !important;
+  cursor: pointer;
+}
+.mmlp .mm-consent input { margin-top: 2px; accent-color: var(--gold); }
+.mmlp .mm-consent a { color: var(--gold); text-decoration: underline; }
+.mmlp .mm-submit { width: 100%; }
+.mmlp .mm-error { margin-top: 14px; color: #e2695b; font-size: 13.5px; font-weight: 600; }
+.mmlp .mm-fineprint { margin-top: 16px; font-size: 11.5px; color: var(--text-3); line-height: 1.6; text-align: center; }
+.mmlp .mm-fineprint a { color: var(--text-2); text-decoration: underline; }
+
+/* ── FAQ ── */
+.mmlp .mm-faq { margin-top: 30px; max-width: 780px; }
+.mmlp .mm-faq details {
+  background: var(--bg-2);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.mmlp .mm-faq summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 15.5px;
+  font-weight: 700;
+  padding: 18px 22px;
+  position: relative;
+}
+.mmlp .mm-faq summary::-webkit-details-marker { display: none; }
+.mmlp .mm-faq summary::after {
+  content: '+';
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gold);
+  font-size: 20px;
+  font-weight: 400;
+}
+.mmlp .mm-faq details[open] summary::after { content: '–'; }
+.mmlp .mm-faq details p { padding: 0 22px 20px; font-size: 14px; color: var(--text-2); line-height: 1.7; }
+.mmlp .mm-final-cta { margin-top: 40px; text-align: center; }
+
+/* ── Footer ── */
+.mmlp .mm-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 34px 0 44px;
+  text-align: center;
+}
+.mmlp .mm-footer p { font-size: 12.5px; color: var(--text-3); }
+.mmlp .mm-footer a { color: var(--text-2); text-decoration: none; }
+.mmlp .mm-footer a:hover { color: var(--gold); }
+.mmlp .mm-footer-note { margin-top: 10px; font-size: 11px; }
+
+/* ── Watch page ── */
+.mmlp .mm-watch-hero { text-align: center; padding: 56px 0 34px; }
+.mmlp .mm-watch-hero h1 { font-size: clamp(28px, 4.4vw, 46px); font-weight: 900; letter-spacing: -1.2px; margin-bottom: 12px; }
+.mmlp .mm-watch-hero p { font-size: 15.5px; color: var(--text-2); max-width: 620px; margin: 0 auto; line-height: 1.65; }
+.mmlp .mm-trial-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--gold-dim);
+  border: 1px solid rgba(201, 162, 39, 0.4);
+  color: var(--gold-lt);
+  font-size: 13.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 10px 20px;
+  margin-bottom: 22px;
+}
+.mmlp .mm-player-wrap {
+  position: relative;
+  max-width: 920px;
+  margin: 0 auto;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid rgba(201, 162, 39, 0.3);
+  background: #000;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+.mmlp .mm-player-16x9 { position: relative; padding-top: 56.25%; }
+.mmlp .mm-player-16x9 iframe,
+.mmlp .mm-player-16x9 video,
+.mmlp .mm-player-16x9 mux-player {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.mmlp .mm-player-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-2);
+  font-size: 15px;
+  text-align: center;
+  padding: 24px;
+}
+.mmlp .mm-watch-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  max-width: 920px;
+  margin: 44px auto 0;
+}
+.mmlp .mm-watch-card {
+  background: var(--bg-2);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius);
+  padding: 26px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.mmlp .mm-watch-card .ico { font-size: 26px; }
+.mmlp .mm-watch-card h3 { font-size: 16.5px; font-weight: 800; letter-spacing: -0.2px; }
+.mmlp .mm-watch-card p { font-size: 13.5px; color: var(--text-2); line-height: 1.6; flex: 1; }
+.mmlp .mm-watch-card .btn { margin-top: 4px; }
+.mmlp .btn-outline {
+  background: transparent;
+  border: 1px solid rgba(201, 162, 39, 0.55);
+  color: var(--gold-lt);
+  font-size: 13.5px;
+  padding: 11px 20px;
+}
+.mmlp .btn-outline:hover { background: var(--gold-dim); }
+
+/* ── Responsive ── */
+@media (max-width: 920px) {
+  .mmlp .mm-offer-grid,
+  .mmlp .mm-pillar-grid,
+  .mmlp .mm-steps,
+  .mmlp .mm-watch-cards { grid-template-columns: 1fr; }
+  .mmlp .mm-form-wrap { grid-template-columns: 1fr; gap: 34px; }
+  .mmlp .mm-about { grid-template-columns: 1fr; gap: 30px; }
+  .mmlp .mm-john { max-width: 320px; margin: 0 auto; }
+  .mmlp .mm-hero { padding: 60px 0 52px; }
+  .mmlp .mm-section { padding: 56px 0; }
+}
+@media (max-width: 520px) {
+  .mmlp .mm-form-row { grid-template-columns: 1fr; gap: 0; }
+  .mmlp .mm-form { padding: 26px 20px; }
+  .mmlp .mm-trust { gap: 20px; }
+  .mmlp .btn-lg { width: 100%; }
+}

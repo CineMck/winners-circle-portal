@@ -31,6 +31,10 @@ export async function middleware(request: NextRequest) {
   if (pathname.toLowerCase() === '/real-estate' && pathname !== '/real-estate') {
     return NextResponse.redirect(new URL('/real-estate', request.url));
   }
+  // Normalize casing for the Mastermind funnel pages (/Mastermind etc.)
+  if (pathname.toLowerCase().startsWith('/mastermind') && pathname !== pathname.toLowerCase()) {
+    return NextResponse.redirect(new URL(pathname.toLowerCase(), request.url));
+  }
 
   // Public routes — pages anyone can visit, plus webhook + cron endpoints
   // that authenticate themselves with their own signing secret (Stripe,
@@ -48,6 +52,8 @@ export async function middleware(request: NextRequest) {
     '/install-guide',
     '/real-estate',
     '/api/real-estate/register',
+    '/mastermind',
+    '/api/mastermind/register',
     '/unsubscribe',
     '/api/unsubscribe',
     // Server-to-server webhook + cron endpoints (validate themselves via signature/secret)
@@ -56,14 +62,16 @@ export async function middleware(request: NextRequest) {
     '/api/push/event-reminders',
     '/api/real-estate/reminders',
     '/api/automations/run',
+    '/api/trials/expire',
     '/api/twilio/inbound',
   ];
   // Routes a signed-in user is still allowed to hit (don't bounce them to /home).
   const allowLoggedIn = [
     '/auth/reset', '/privacy', '/terms', '/sms-policy', '/real-estate', '/api/real-estate/register',
+    '/mastermind', '/api/mastermind/register',
     '/unsubscribe', '/api/unsubscribe',
     '/api/webhooks/', '/api/push/webhook', '/api/push/event-reminders', '/api/real-estate/reminders',
-    '/api/automations/run', '/api/twilio/inbound',
+    '/api/automations/run', '/api/trials/expire', '/api/twilio/inbound',
   ];
   if (pathname === '/' || publicRoutes.some(r => pathname.startsWith(r))) {
     if (user && !allowLoggedIn.some(r => pathname.startsWith(r)) && pathname !== '/') {
