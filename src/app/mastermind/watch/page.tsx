@@ -9,6 +9,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// The webinar recording (unlisted Vimeo). NEXT_PUBLIC_MASTERMIND_VIDEO_URL
+// overrides it per-environment without a code change.
+const DEFAULT_VIDEO_URL = 'https://vimeo.com/1213411152/28d6a37def';
+
 export default function WatchPage() {
-  return <WatchClient videoUrl={process.env.NEXT_PUBLIC_MASTERMIND_VIDEO_URL || ''} />;
+  return <WatchClient videoUrl={process.env.NEXT_PUBLIC_MASTERMIND_VIDEO_URL || DEFAULT_VIDEO_URL} />;
 }

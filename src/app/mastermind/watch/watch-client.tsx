@@ -13,7 +13,7 @@ const MuxPlayer = dynamic(() => import('@mux/mux-player-react'), { ssr: false })
 
 type Source =
   | { kind: 'youtube'; id: string }
-  | { kind: 'vimeo'; id: string }
+  | { kind: 'vimeo'; id: string; hash?: string }
   | { kind: 'mux'; playbackId: string }
   | { kind: 'mp4'; url: string }
   | { kind: 'none' };
@@ -23,8 +23,10 @@ function parseSource(raw: string): Source {
   if (!url) return { kind: 'none' };
   const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
   if (yt) return { kind: 'youtube', id: yt[1] };
-  const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-  if (vm) return { kind: 'vimeo', id: vm[1] };
+  // Supports unlisted links (vimeo.com/<id>/<privacy-hash>) — the hash must be
+  // passed to the player as ?h=<hash> or the embed shows "video doesn't exist".
+  const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/([0-9a-zA-Z]+))?/);
+  if (vm) return { kind: 'vimeo', id: vm[1], hash: vm[2] };
   const mux = url.match(/stream\.mux\.com\/([\w]+)\.m3u8/);
   if (mux) return { kind: 'mux', playbackId: mux[1] };
   if (/\.m3u8(\?|$)/.test(url)) return { kind: 'mp4', url }; // generic HLS — let the browser/player try
@@ -46,7 +48,7 @@ function Player({ source }: { source: Source }) {
     case 'vimeo':
       return (
         <iframe
-          src={`https://player.vimeo.com/video/${source.id}?dnt=1`}
+          src={`https://player.vimeo.com/video/${source.id}?dnt=1${source.hash ? `&h=${source.hash}` : ''}`}
           title="Mastermind training"
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen

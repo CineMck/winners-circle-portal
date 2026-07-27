@@ -22,14 +22,16 @@ reminder + downgrade emails at day 27/30.**
 
 1. **Database:** run `supabase/mastermind_funnel.sql` in the Supabase SQL editor
    (BEFORE pushing the code — the register route writes the new columns/table).
-2. **Video:** upload the webinar recording (Mux is easiest — same account as
-   feed videos; or unlisted YouTube/Vimeo), then set on Railway:
+2. **Video:** the unlisted Vimeo recording is baked in as the default
+   (`https://vimeo.com/1213411152/28d6a37def` in
+   `src/app/mastermind/watch/page.tsx`). To swap it later without a code
+   change, set on Railway:
    ```
-   NEXT_PUBLIC_MASTERMIND_VIDEO_URL=https://stream.mux.com/<PLAYBACK_ID>.m3u8
-   # or a YouTube / Vimeo / direct .mp4 URL — the player auto-detects
+   NEXT_PUBLIC_MASTERMIND_VIDEO_URL=<Vimeo / YouTube / Mux .m3u8 / direct .mp4 URL>
    ```
-   Until it's set the watch page shows a "video is being uploaded" placeholder
-   (the PDF download still works).
+   Vimeo tip: on the video's Advanced settings, set "Where can this be
+   embedded?" to allow winnerscircleportal.com (or "Anywhere"), or the player
+   will refuse to load on the site.
 3. **Trial cron:** schedule (every few hours is fine, daily minimum):
    ```
    POST https://winnerscircleportal.com/api/trials/expire
