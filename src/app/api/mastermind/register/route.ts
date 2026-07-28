@@ -4,6 +4,7 @@ import { Resend } from 'resend';
 import { rateLimit, clientIp, tooManyRequests } from '@/lib/rateLimit';
 import { reEmailShell, escapeHtml, APP_URL } from '@/lib/reMarketing';
 import { sendMetaLeadEvent } from '@/lib/metaCapi';
+import { upsertGhlContact } from '@/lib/highlevel';
 
 /**
  * POST /api/mastermind/register
@@ -146,6 +147,26 @@ export async function POST(req: NextRequest) {
     unsubToken = data?.unsubscribe_token || '';
   } catch (err) {
     console.error('[mm-register] lead insert failed:', err);
+  }
+
+  // ── HighLevel sync (best-effort; inert until GHL_* env vars are set) ──
+  // GHL workflows own SMS: trigger on the 'mastermind-funnel' tag and gate
+  // text steps on 'sms-consent-yes'.
+  try {
+    await upsertGhlContact({
+      firstName,
+      lastName,
+      email,
+      phone,
+      tags: [
+        'mastermind-funnel',
+        smsConsent ? 'sms-consent-yes' : 'sms-consent-no',
+        ...(utm.utm_campaign ? [`utm-${utm.utm_campaign.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60)}`] : []),
+      ],
+      source: utm.utm_source ? `Mastermind Funnel (${utm.utm_source})` : 'Mastermind Funnel',
+    });
+  } catch (err) {
+    console.error('[mm-register] GHL sync threw:', err);
   }
 
   // ── Drip enrollment (best-effort; inert until the sequence is activated) ──

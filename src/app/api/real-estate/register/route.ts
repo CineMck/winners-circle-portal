@@ -5,6 +5,7 @@ import { rateLimit, clientIp, tooManyRequests } from '@/lib/rateLimit';
 import { reEmailShell, formatCallTime, escapeHtml } from '@/lib/reMarketing';
 import { buildIcs } from '@/lib/ics';
 import { sendMetaLeadEvent } from '@/lib/metaCapi';
+import { upsertGhlContact } from '@/lib/highlevel';
 
 /**
  * POST /api/real-estate/register
@@ -91,6 +92,20 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error('[re-register] DB insert threw:', err);
     return NextResponse.json({ error: 'We could not process your registration right now. Please try again.' }, { status: 500 });
+  }
+
+  // ── HighLevel sync (best-effort; inert until GHL_* env vars are set) ──
+  try {
+    await upsertGhlContact({
+      firstName,
+      lastName,
+      email,
+      phone,
+      tags: ['re-mastermind-rsvp', smsConsent ? 'sms-consent-yes' : 'sms-consent-no'],
+      source: 'Elevate RE Mastermind RSVP',
+    });
+  } catch (err) {
+    console.error('[re-register] GHL sync threw:', err);
   }
 
   // ── Enroll into the active RE nurture sequence (best-effort) ──
