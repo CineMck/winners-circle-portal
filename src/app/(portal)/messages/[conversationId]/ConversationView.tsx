@@ -1,11 +1,20 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { createClient } from '@/lib/supabase/client';
 import { Profile, MemberTier, getTierColor, getInitials } from '@/types';
+import { uploadVideoToMux } from '@/lib/muxUpload';
 import Link from 'next/link';
 
-interface Message { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; }
+const MuxPlayer = dynamic(() => import('@mux/mux-player-react'), { ssr: false });
+
+const MAX_VIDEO_SIZE_MB = 500; // matches the feed composer limit
+
+interface Message {
+  id: string; conversation_id: string; sender_id: string; content: string; created_at: string;
+  media_url?: string | null; media_type?: string | null;
+}
 interface OtherUser { id: string; full_name: string; avatar_url?: string; tier: string; username: string; }
 
 interface Props {
@@ -36,12 +45,40 @@ function UserBubbleAvatar({ user, size = 28 }: { user?: OtherUser; size?: number
   );
 }
 
+/** Inline player for a video message (Mux HLS stream, same infra as feed videos). */
+function MessageVideo({ url }: { url: string }) {
+  const mux = url.match(/stream\.mux\.com\/([\w]+)\.m3u8/);
+  if (mux) {
+    const poster = `https://image.mux.com/${mux[1]}/thumbnail.jpg`;
+    return (
+      <div style={{ position: 'relative', lineHeight: 0, marginBottom: '6px' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={poster} alt="" aria-hidden style={{ display: 'block', width: '100%', maxHeight: '340px', objectFit: 'cover', borderRadius: '12px' }} />
+        <MuxPlayer
+          playbackId={mux[1]}
+          poster={poster}
+          preload="none"
+          streamType="on-demand"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', borderRadius: '12px', overflow: 'hidden', background: '#000' }}
+        />
+      </div>
+    );
+  }
+  return (
+    <video controls playsInline preload="metadata" src={url}
+      style={{ display: 'block', width: '100%', maxHeight: '340px', borderRadius: '12px', marginBottom: '6px', background: '#000' }} />
+  );
+}
+
 export default function ConversationView({ conversationId, profile, isGroup, groupName, isAdmin, otherUsers, formerMembers, initialMessages }: Props) {
   const supabase = createClient();
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [attachedVideo, setAttachedVideo] = useState<File | null>(null);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   const [asJohn, setAsJohn] = useState(false);
   const [sendError, setSendError] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -142,13 +179,45 @@ export default function ConversationView({ conversationId, profile, isGroup, gro
      m.username?.toLowerCase().includes(addSearch.toLowerCase()))
   );
 
+  function pickVideo(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // allow re-picking the same file
+    if (!file) return;
+    if (!file.type.startsWith('video/')) { setSendError('Please choose a video file.'); return; }
+    if (file.size > MAX_VIDEO_SIZE_MB * 1024 * 1024) {
+      setSendError(`Video is too large — max ${MAX_VIDEO_SIZE_MB}MB.`);
+      return;
+    }
+    setSendError('');
+    setAttachedVideo(file);
+  }
+
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault();
-    if (!input.trim() || sending) return;
+    if ((!input.trim() && !attachedVideo) || sending) return;
     setSending(true);
     setSendError('');
     const content = input.trim();
     setInput('');
+
+    // Upload the attached video to Mux first (chunked + resumable, same as
+    // feed videos). The message is only inserted once the stream URL exists.
+    let mediaUrl: string | null = null;
+    if (attachedVideo) {
+      try {
+        setUploadPct(0);
+        const { streamUrl } = await uploadVideoToMux(attachedVideo, (pct) => setUploadPct(pct));
+        mediaUrl = streamUrl;
+      } catch (err) {
+        setSendError(err instanceof Error ? err.message : 'Video upload failed. Please try again.');
+        setInput(content);
+        setUploadPct(null);
+        setSending(false);
+        return;
+      }
+      setUploadPct(null);
+      setAttachedVideo(null);
+    }
 
     // Admin ghost-send: publish the DM under John's account via the
     // service-role route (RLS blocks sending as another user client-side).
@@ -157,7 +226,7 @@ export default function ConversationView({ conversationId, profile, isGroup, gro
         const res = await fetch('/api/admin/ghost/message', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ conversationId, content }),
+          body: JSON.stringify({ conversationId, content, mediaUrl, mediaType: mediaUrl ? 'video' : undefined }),
         });
         const json = await res.json();
         if (!res.ok) {
@@ -179,12 +248,16 @@ export default function ConversationView({ conversationId, profile, isGroup, gro
     const optimistic: Message = {
       id: `temp-${Date.now()}`, conversation_id: conversationId,
       sender_id: profile.id, content, created_at: new Date().toISOString(),
+      media_url: mediaUrl, media_type: mediaUrl ? 'video' : null,
     };
     setMessages(prev => [...prev, optimistic]);
 
     const { data, error } = await supabase
       .from('messages')
-      .insert({ conversation_id: conversationId, sender_id: profile.id, content })
+      .insert({
+        conversation_id: conversationId, sender_id: profile.id, content,
+        ...(mediaUrl ? { media_url: mediaUrl, media_type: 'video' } : {}),
+      })
       .select('*')
       .single();
 
@@ -350,12 +423,18 @@ export default function ConversationView({ conversationId, profile, isGroup, gro
               <div style={{ display: 'flex', justifyContent: isMine ? 'flex-end' : 'flex-start', alignItems: 'flex-end', gap: '8px' }}>
                 {!isMine && <UserBubbleAvatar user={isGroup ? sender : otherUser} />}
                 <div style={{
-                  maxWidth: '70%', padding: '10px 14px', borderRadius: isMine ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+                  maxWidth: msg.media_url ? '78%' : '70%',
+                  minWidth: msg.media_url ? 'min(260px, 78%)' : undefined,
+                  padding: msg.media_url ? '6px 6px' : '10px 14px',
+                  borderRadius: isMine ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
                   background: isMine ? 'var(--gold)' : '#1e1e1e',
                   color: isMine ? '#0a0a0a' : 'var(--text)',
                   fontSize: '14px', lineHeight: 1.5, wordBreak: 'break-word',
                 }}>
-                  {msg.content}
+                  {msg.media_url && <MessageVideo url={msg.media_url} />}
+                  {msg.content && (
+                    <div style={msg.media_url ? { padding: '2px 8px 4px' } : undefined}>{msg.content}</div>
+                  )}
                 </div>
               </div>
             </div>
@@ -392,15 +471,46 @@ export default function ConversationView({ conversationId, profile, isGroup, gro
         {sendError && (
           <div style={{ padding: '6px 16px 0', fontSize: '12px', color: 'var(--danger)' }}>{sendError}</div>
         )}
-        <form onSubmit={sendMessage} style={{ padding: '12px 16px', display: 'flex', gap: '10px' }}>
+        {attachedVideo && (
+          <div style={{ padding: '8px 16px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ fontSize: '12px', color: 'var(--gold)', fontWeight: 600, background: 'var(--gold-dim)', border: '1px solid var(--gold)', borderRadius: '20px', padding: '5px 12px', maxWidth: '70%', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+              🎥 {attachedVideo.name}
+            </span>
+            {uploadPct !== null ? (
+              <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Uploading… {uploadPct}%</span>
+            ) : (
+              <button type="button" onClick={() => setAttachedVideo(null)}
+                style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: '13px' }}>
+                ✕ Remove
+              </button>
+            )}
+          </div>
+        )}
+        <form onSubmit={sendMessage} style={{ padding: '12px 16px', display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <input ref={videoInputRef} type="file" accept="video/*" onChange={pickVideo} style={{ display: 'none' }} />
+          <button
+            type="button"
+            onClick={() => videoInputRef.current?.click()}
+            disabled={sending}
+            title="Attach a video"
+            style={{
+              width: 40, height: 40, flexShrink: 0, borderRadius: '50%',
+              background: attachedVideo ? 'var(--gold-dim)' : '#161616',
+              border: `1px solid ${attachedVideo ? 'var(--gold)' : 'var(--border)'}`,
+              color: 'var(--gold)', cursor: 'pointer', fontSize: '17px',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}
+          >
+            🎥
+          </button>
           <input
             value={input} onChange={e => setInput(e.target.value)}
-            placeholder={asJohn ? `Message as John…` : inputPlaceholder}
+            placeholder={attachedVideo ? 'Add a caption (optional)…' : asJohn ? `Message as John…` : inputPlaceholder}
             style={{ flex: 1, background: '#161616', border: `1px solid ${asJohn ? 'var(--gold)' : 'var(--border)'}`, borderRadius: '24px', padding: '10px 16px', color: 'var(--text)', fontSize: '14px', outline: 'none' }}
           />
-          <button type="submit" disabled={sending || !input.trim()} className="btn-gold"
+          <button type="submit" disabled={sending || (!input.trim() && !attachedVideo)} className="btn-gold"
             style={{ padding: '10px 20px', borderRadius: '24px', fontSize: '14px', flexShrink: 0 }}>
-            Send
+            {uploadPct !== null ? `${uploadPct}%` : 'Send'}
           </button>
         </form>
       </div>

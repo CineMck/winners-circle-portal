@@ -15,10 +15,16 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const conversationId = String(body?.conversationId ?? '');
     const content = String(body?.content ?? '').trim();
+    const mediaUrl = String(body?.mediaUrl ?? '').trim();
+    const mediaType = mediaUrl ? 'video' : null;
 
     if (!conversationId) return NextResponse.json({ error: 'Missing conversation.' }, { status: 400 });
-    if (!content) return NextResponse.json({ error: 'Message is empty.' }, { status: 400 });
+    if (!content && !mediaUrl) return NextResponse.json({ error: 'Message is empty.' }, { status: 400 });
     if (content.length > 5000) return NextResponse.json({ error: 'Message is too long.' }, { status: 400 });
+    // Only accept media we host (Mux streams / Supabase storage), never arbitrary URLs.
+    if (mediaUrl && !/^https:\/\/(stream\.mux\.com\/[\w]+\.m3u8|[\w.-]+\.supabase\.co\/)/.test(mediaUrl)) {
+      return NextResponse.json({ error: 'Invalid media URL.' }, { status: 400 });
+    }
 
     const johnId = await getJohnProfileId();
     if (!johnId) {
@@ -51,6 +57,7 @@ export async function POST(req: NextRequest) {
         sender_id: johnId,
         content,
         ghost_sent_by: auth.adminId,
+        ...(mediaUrl ? { media_url: mediaUrl, media_type: mediaType } : {}),
       })
       .select('*')
       .single();
