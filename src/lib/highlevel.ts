@@ -54,7 +54,10 @@ export interface GhlContactParams {
  * Never throws; returns true when GHL accepted the contact.
  */
 export async function upsertGhlContact(params: GhlContactParams): Promise<boolean> {
-  if (!ghlConfigured()) return false;
+  if (!ghlConfigured()) {
+    console.warn('[ghl] sync SKIPPED — GHL_PRIVATE_TOKEN and/or GHL_LOCATION_ID not set on this environment');
+    return false;
+  }
 
   const body: Record<string, unknown> = {
     locationId: process.env.GHL_LOCATION_ID,
