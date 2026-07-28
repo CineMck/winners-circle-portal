@@ -32,6 +32,51 @@ export async function POST(req: NextRequest) {
   const now = new Date();
   let reminded = 0;
   let expired = 0;
+  let healed = 0;
+
+  // ── 0. Self-heal: funnel registrants whose trial grant failed at signup ──
+  // Observed July 2026: some /mastermind signups intermittently kept the
+  // signup-trigger default profile (tier 'free', status null, no phone)
+  // because the register route's profile upsert failed. Until root-caused,
+  // repair them here every run. Guards: status must still be NULL (so
+  // expired/cancelled trials are never re-granted) and no Stripe sub.
+  try {
+    const { data: regs } = await db
+      .from('mastermind_registrations')
+      .select('user_id, phone, created_at')
+      .not('user_id', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(500);
+    const byUser = new Map<string, { phone: string | null; created_at: string }>();
+    for (const r of regs || []) {
+      if (r.user_id && !byUser.has(r.user_id)) byUser.set(r.user_id, { phone: r.phone, created_at: r.created_at });
+    }
+    if (byUser.size > 0) {
+      const { data: broken } = await db
+        .from('profiles')
+        .select('id, phone')
+        .in('id', [...byUser.keys()])
+        .eq('tier', 'free')
+        .is('subscription_status', null)
+        .is('stripe_subscription_id', null);
+      for (const p of broken || []) {
+        const reg = byUser.get(p.id)!;
+        const { error } = await db.from('profiles').update({
+          tier: 'core',
+          subscription_status: 'trial',
+          trial_expires_at: new Date(new Date(reg.created_at).getTime() + 30 * 24 * 60 * 60_000).toISOString(),
+          ...(p.phone ? {} : reg.phone ? { phone: reg.phone } : {}),
+        }).eq('id', p.id).is('subscription_status', null);
+        if (error) console.error('[trials-expire] self-heal failed for', p.id, error.message);
+        else {
+          healed++;
+          console.warn('[trials-expire] self-healed missing trial grant for', p.id, '— register-route upsert still failing');
+        }
+      }
+    }
+  } catch (err) {
+    console.error('[trials-expire] self-heal step threw:', err);
+  }
 
   // ── 1. Ending-soon reminders ──
   const remindCutoff = new Date(now.getTime() + REMIND_DAYS_BEFORE * 24 * 60 * 60_000);
@@ -108,5 +153,5 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, reminded, expired });
+  return NextResponse.json({ ok: true, healed, reminded, expired });
 }
