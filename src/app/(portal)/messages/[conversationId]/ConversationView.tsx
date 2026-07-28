@@ -79,6 +79,10 @@ export default function ConversationView({ conversationId, profile, isGroup, gro
   const [attachedVideo, setAttachedVideo] = useState<File | null>(null);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
+  // Senders who aren't in the participants props (e.g. John ghost-joining a
+  // 1:1 mid-conversation) — fetched on demand so their messages attribute
+  // correctly instead of falling back to the thread partner.
+  const [extraSenders, setExtraSenders] = useState<Record<string, OtherUser>>({});
   const [asJohn, setAsJohn] = useState(false);
   const [sendError, setSendError] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -93,6 +97,7 @@ export default function ConversationView({ conversationId, profile, isGroup, gro
   const usersById: Record<string, OtherUser> = {};
   formerMembers.forEach(u => { if (u) usersById[u.id] = u; });
   otherUsers.forEach(u => { if (u) usersById[u.id] = u; });
+  Object.values(extraSenders).forEach(u => { if (u) usersById[u.id] = u; });
 
   const otherTc = getTierColor((otherUser?.tier as MemberTier) || 'free');
   const myTc = getTierColor(profile?.tier || 'free');
@@ -108,6 +113,32 @@ export default function ConversationView({ conversationId, profile, isGroup, gro
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Resolve any message senders we don't have profiles for (ghost-joined
+  // participants, members added after this page rendered).
+  useEffect(() => {
+    const known = new Set<string>([
+      profile.id,
+      ...otherUsers.map(u => u?.id).filter(Boolean),
+      ...formerMembers.map(u => u?.id).filter(Boolean),
+      ...Object.keys(extraSenders),
+    ]);
+    const missing = [...new Set(messages.map(m => m.sender_id))].filter(id => id && !known.has(id));
+    if (missing.length === 0) return;
+    supabase
+      .from('profiles')
+      .select('id, full_name, avatar_url, tier, username')
+      .in('id', missing)
+      .then(({ data }) => {
+        if (data && data.length) {
+          setExtraSenders(prev => {
+            const next = { ...prev };
+            (data as OtherUser[]).forEach(u => { next[u.id] = u; });
+            return next;
+          });
+        }
+      });
+  }, [messages, otherUsers, formerMembers, extraSenders, profile.id, supabase]);
 
   // Real-time subscription
   useEffect(() => {
@@ -406,7 +437,10 @@ export default function ConversationView({ conversationId, profile, isGroup, gro
           const prevMsg = messages[i - 1];
           const showTime = !prevMsg || (new Date(msg.created_at).getTime() - new Date(prevMsg.created_at).getTime()) > 5 * 60 * 1000;
           const newSender = !prevMsg || prevMsg.sender_id !== msg.sender_id;
-          const showSenderName = isGroup && !isMine && (newSender || showTime);
+          // Show the sender's name in groups, and ALSO in 1:1 threads when the
+          // sender isn't the thread partner (e.g. John ghost-messaging) so the
+          // message never reads as coming from the wrong person.
+          const showSenderName = !isMine && (newSender || showTime) && (isGroup || (!!otherUser && msg.sender_id !== otherUser.id));
           const tc = isMine ? myTc : getTierColor((sender?.tier as MemberTier) || 'free');
           return (
             <div key={msg.id}>
@@ -421,7 +455,7 @@ export default function ConversationView({ conversationId, profile, isGroup, gro
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: isMine ? 'flex-end' : 'flex-start', alignItems: 'flex-end', gap: '8px' }}>
-                {!isMine && <UserBubbleAvatar user={isGroup ? sender : otherUser} />}
+                {!isMine && <UserBubbleAvatar user={sender} />}
                 <div style={{
                   maxWidth: msg.media_url ? '78%' : '70%',
                   minWidth: msg.media_url ? 'min(260px, 78%)' : undefined,
