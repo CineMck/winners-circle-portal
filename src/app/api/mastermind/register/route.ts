@@ -230,7 +230,7 @@ export async function POST(req: NextRequest) {
       });
       if (link?.properties?.action_link) activateUrl = link.properties.action_link;
     } catch (err) {
-      console.error('[mm-register] magiclink failed:', err);
+      console.error('[mm-register] magiclink failed:', err instanceof Error ? err.message : JSON.stringify(err));
     }
 
     const trialEndsLabel = new Intl.DateTimeFormat('en-US', {
@@ -264,7 +264,7 @@ export async function POST(req: NextRequest) {
           : `You're in — training + 30 days of Core membership 🏆`,
         html: reEmailShell(inner, unsubToken ? { unsubscribeToken: unsubToken } : undefined),
       });
-      if (error) console.error('[mm-register] welcome email failed:', error);
+      if (error) console.error('[mm-register] welcome email failed:', JSON.stringify(error));
     } catch (err) {
       console.error('[mm-register] welcome email threw:', err);
     }
