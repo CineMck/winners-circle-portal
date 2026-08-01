@@ -20,6 +20,34 @@ export default function MembersAdmin({ initialMembers }: { initialMembers: Profi
   const [pwSaving, setPwSaving] = useState(false);
   const [pwMessage, setPwMessage] = useState<{ userId: string; text: string; ok: boolean } | null>(null);
 
+  // Login-link state
+  const [linkSendingId, setLinkSendingId] = useState<string | null>(null);
+  const [linkMsg, setLinkMsg] = useState<{ userId: string; ok: boolean; text: string; manualLink?: string } | null>(null);
+
+  async function sendLoginLink(memberId: string) {
+    setLinkSendingId(memberId);
+    setLinkMsg(null);
+    try {
+      const res = await fetch('/api/admin/send-login-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: memberId }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setLinkMsg({ userId: memberId, ok: false, text: json.error || 'Failed to send login link.' });
+      } else if (json.manualLink) {
+        setLinkMsg({ userId: memberId, ok: true, text: json.warning || 'Copy the link below and share it directly.', manualLink: json.manualLink });
+      } else {
+        setLinkMsg({ userId: memberId, ok: true, text: 'Login link emailed to the member.' });
+      }
+    } catch {
+      setLinkMsg({ userId: memberId, ok: false, text: 'Failed to send login link.' });
+    } finally {
+      setLinkSendingId(null);
+    }
+  }
+
   // Invite modal state
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -286,6 +314,11 @@ export default function MembersAdmin({ initialMembers }: { initialMembers: Profi
                             style={{ background: 'none', border: '1px solid var(--border)', borderRadius: '6px', padding: '5px 10px', cursor: 'pointer', fontSize: '12px', color: 'var(--text)' }}>
                             Password
                           </button>
+                          <button onClick={() => sendLoginLink(member.id)} disabled={linkSendingId === member.id}
+                            title="Email this member a one-click sign-in link"
+                            style={{ background: 'none', border: '1px solid var(--gold)', borderRadius: '6px', padding: '5px 10px', cursor: linkSendingId === member.id ? 'wait' : 'pointer', fontSize: '12px', color: 'var(--gold)', opacity: linkSendingId === member.id ? 0.6 : 1 }}>
+                            {linkSendingId === member.id ? 'Sending…' : 'Login Link'}
+                          </button>
                           {confirmRemoveId === member.id ? (
                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                               <span style={{ fontSize: '11px', color: '#ef4444', whiteSpace: 'nowrap' }}>Sure?</span>
@@ -339,6 +372,29 @@ export default function MembersAdmin({ initialMembers }: { initialMembers: Profi
                         {pwMessage?.userId === member.id && (
                           <div style={{ marginTop: pwResetId === member.id ? 6 : 0, fontSize: 12, color: pwMessage.ok ? '#22c55e' : '#ef4444' }}>
                             {pwMessage.ok ? '✓ ' : '⚠️ '}{pwMessage.text}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {linkMsg?.userId === member.id && (
+                      <div style={{ marginTop: 8, padding: '10px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)', borderRadius: 8 }}>
+                        <div style={{ fontSize: 12, color: linkMsg.ok ? '#22c55e' : '#ef4444' }}>
+                          {linkMsg.ok ? '✓ ' : '⚠️ '}{linkMsg.text}
+                        </div>
+                        {linkMsg.manualLink && (
+                          <div style={{ marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' }}>
+                            <input
+                              readOnly
+                              value={linkMsg.manualLink}
+                              onFocus={e => e.currentTarget.select()}
+                              style={{ flex: 1, background: '#161616', border: '1px solid var(--border)', borderRadius: 6, padding: '6px 10px', color: 'var(--text)', fontSize: 11, fontFamily: 'monospace', minWidth: 0 }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => { navigator.clipboard?.writeText(linkMsg.manualLink!); }}
+                              style={{ background: 'var(--gold)', color: '#0a0a0a', border: 'none', borderRadius: 6, padding: '6px 12px', cursor: 'pointer', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
+                              Copy
+                            </button>
                           </div>
                         )}
                       </div>
