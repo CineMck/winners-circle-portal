@@ -54,6 +54,8 @@ export async function middleware(request: NextRequest) {
     '/api/real-estate/register',
     '/mastermind',
     '/api/mastermind/register',
+    '/wentworth',
+    '/api/wentworth/register',
     '/unsubscribe',
     '/api/unsubscribe',
     // Server-to-server webhook + cron endpoints (validate themselves via signature/secret)
@@ -69,6 +71,7 @@ export async function middleware(request: NextRequest) {
   const allowLoggedIn = [
     '/auth/reset', '/privacy', '/terms', '/sms-policy', '/real-estate', '/api/real-estate/register',
     '/mastermind', '/api/mastermind/register',
+    '/wentworth', '/api/wentworth/register',
     '/unsubscribe', '/api/unsubscribe',
     '/api/webhooks/', '/api/push/webhook', '/api/push/event-reminders', '/api/real-estate/reminders',
     '/api/automations/run', '/api/trials/expire', '/api/twilio/inbound',
