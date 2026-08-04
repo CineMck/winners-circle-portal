@@ -144,6 +144,39 @@ body.has-safe-area .main-content {
   }
 }
 
+/* Public/landing-page navs — same safe-area treatment as the app chrome.
+   Their styles live in per-page scoped CSS files (.lp / .relp / .mmlp / .wtlp)
+   but the has-safe-area shims are centralized here. The padding values mirror
+   each nav's own padding so the scrolled/unscrolled transitions still work.
+   !important matches the rest of this block (the page CSS loads after
+   globals.css, so equal-specificity rules there would win otherwise). */
+body.has-safe-area .lp #nav {
+  padding-top: calc(22px + env(safe-area-inset-top, 0px)) !important;
+}
+body.has-safe-area .lp #nav.scrolled {
+  padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+}
+/* /real-estate: fixed urgency bar sits at top:0 with the nav below it */
+body.has-safe-area .relp .urgency-bar {
+  padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+}
+body.has-safe-area .relp #re-nav {
+  top: calc(38px + env(safe-area-inset-top, 0px)) !important;
+}
+@media (max-width: 640px) {
+  body.has-safe-area .relp .urgency-bar {
+    padding-top: calc(9px + env(safe-area-inset-top, 0px)) !important;
+  }
+  body.has-safe-area .relp #re-nav {
+    top: calc(60px + env(safe-area-inset-top, 0px)) !important;
+  }
+}
+/* /mastermind + /wentworth: sticky navs — extra top padding pushes them clear */
+body.has-safe-area .mmlp .mm-nav,
+body.has-safe-area .wtlp .wt-nav {
+  padding-top: env(safe-area-inset-top, 0px) !important;
+}
+
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
