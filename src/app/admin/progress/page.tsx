@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
 import { redirect } from 'next/navigation';
-import AdminShell from '../AdminShell';
 import MemberProgressOverview from './MemberProgressOverview';
 
 const supabaseAdmin = createAdminClient(
@@ -150,9 +149,8 @@ export default async function ProgressPage() {
     };
   });
 
-  return (
-    <AdminShell profile={adminProfile}>
-      <MemberProgressOverview members={memberStats} />
-    </AdminShell>
-  );
+  // NOTE: no <AdminShell> here — src/app/admin/layout.tsx already wraps every
+  // admin page in it. Wrapping again nests two shells (double sidebar margin,
+  // content pushed ~220px right and clipped).
+  return <MemberProgressOverview members={memberStats} />;
 }

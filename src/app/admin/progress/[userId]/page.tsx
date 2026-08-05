@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
 import { redirect, notFound } from 'next/navigation';
-import AdminShell from '../../AdminShell';
 import MemberProgressDetail from './MemberProgressDetail';
 
 const supabaseAdmin = createAdminClient(
@@ -118,13 +117,12 @@ export default async function MemberProgressPage({ params }: { params: Promise<{
     });
   }
 
+  // NOTE: no <AdminShell> — src/app/admin/layout.tsx already provides it.
   return (
-    <AdminShell profile={adminProfile}>
-      <MemberProgressDetail
-        member={member}
-        courseData={courseData as never}
-        challengeData={challengeData as never}
-      />
-    </AdminShell>
+    <MemberProgressDetail
+      member={member}
+      courseData={courseData as never}
+      challengeData={challengeData as never}
+    />
   );
 }

@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
 import { redirect } from 'next/navigation';
-import AdminShell from '../AdminShell';
 import AgentDashboard from './AgentDashboard';
 
 const supabaseAdmin = createAdminClient(
@@ -31,13 +30,12 @@ export default async function AgentPage() {
     .select('id, full_name, avatar_url, tier, username')
     .order('full_name');
 
+  // NOTE: no <AdminShell> — src/app/admin/layout.tsx already provides it.
   return (
-    <AdminShell profile={profile}>
-      <AgentDashboard
-        initialReports={(reports || []) as never}
-        members={members || []}
-        cronSecret={process.env.AGENT_CRON_SECRET || ''}
-      />
-    </AdminShell>
+    <AgentDashboard
+      initialReports={(reports || []) as never}
+      members={members || []}
+      cronSecret={process.env.AGENT_CRON_SECRET || ''}
+    />
   );
 }
