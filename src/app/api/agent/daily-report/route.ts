@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { createClient as createServerClient } from '@/lib/supabase/server';
 import { Resend } from 'resend';
 
 const supabaseAdmin = createClient(
@@ -11,6 +12,22 @@ const supabaseAdmin = createClient(
 const JOHN_EMAIL = process.env.AGENT_JOHN_EMAIL || 'john@wentworthre.com';
 const CHRISTIAN_EMAIL = process.env.AGENT_CHRISTIAN_EMAIL || 'christian@wentworthgroup.com';
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://winners-circle-portal-production.up.railway.app';
+
+function cronSecretOk(req: NextRequest): boolean {
+  const expected = process.env.AGENT_CRON_SECRET;
+  if (!expected) return false;
+  const header = req.headers.get('x-cron-secret') || req.headers.get('x-admin-secret');
+  const query = req.nextUrl.searchParams.get('secret');
+  return header === expected || query === expected;
+}
+
+async function isStaffSession(): Promise<boolean> {
+  const supabase = await createServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+  return !!profile && ['admin', 'moderator'].includes(profile.role);
+}
 
 // ── Helper: find or create a DM conversation between two users ──
 async function getOrCreateConversation(userAId: string, userBId: string): Promise<string | null> {
@@ -74,10 +91,11 @@ async function callClaude(systemPrompt: string, userPrompt: string): Promise<str
 
 // ── GET /api/agent/daily-report — callable by cron or manually ──
 export async function GET(req: NextRequest) {
-  // Verify cron secret — fail closed: if the secret isn't configured, reject
-  // (this endpoint spends Anthropic credits and reads member data).
-  const secret = req.nextUrl.searchParams.get('secret');
-  if (!process.env.AGENT_CRON_SECRET || secret !== process.env.AGENT_CRON_SECRET) {
+  // Cron: shared secret in header (preferred) or ?secret= (legacy). Fail closed.
+  // Dashboard: signed-in admin/moderator session (no secret in the browser).
+  // This route is on the middleware public list so Railway cron can hit it
+  // without a user session — unauthenticated callers still need the secret.
+  if (!cronSecretOk(req) && !(await isStaffSession())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -362,20 +380,13 @@ Only include members where there's a genuine reason to reach out. Quality over q
   }
 }
 
-// Also allow POST (for manual triggering from dashboard)
+// Dashboard trigger: authenticated admin/moderator session — never send the
+// cron secret to the browser. Cron can also POST with x-cron-secret.
 export async function POST(req: NextRequest) {
   try {
-    const supabaseUser = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    );
-    // Auth check via header — fail closed if the secret isn't configured.
-    const authHeader = req.headers.get('x-admin-secret');
-    if (!process.env.AGENT_CRON_SECRET || authHeader !== process.env.AGENT_CRON_SECRET) {
+    if (!cronSecretOk(req) && !(await isStaffSession())) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    // Re-use GET logic
     return GET(req);
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });

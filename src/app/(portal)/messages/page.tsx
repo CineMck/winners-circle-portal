@@ -81,7 +81,7 @@ export default async function MessagesPage() {
     }
 
     const { data: members } = await supabase
-      .from('profiles')
+      .from('profiles_public')
       .select('id, full_name, avatar_url, tier, username')
       .neq('id', user.id)
       .order('full_name');

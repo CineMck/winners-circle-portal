@@ -5,6 +5,7 @@ import PostCard from '@/components/feed/PostCard';
 import PostComposer from '@/components/feed/PostComposer';
 import PullToRefresh from '@/components/PullToRefresh';
 import { createClient } from '@/lib/supabase/client';
+import { PROFILE_AUTHOR_EMBED } from '@/lib/profilePublic';
 import { getTierColor, getTierLabel } from '@/lib/utils';
 import Link from 'next/link';
 
@@ -25,14 +26,14 @@ export default function HomeFeed({ profile, initialPosts, topMembers, isAdmin }:
     setRefreshing(true);
     // Re-fetch admin/mod IDs then their posts
     const { data: adminProfiles } = await supabase
-      .from('profiles')
-      .select('id')
-      .in('role', ['admin', 'moderator']);
+        .from('profiles_public')
+        .select('id')
+        .in('role', ['admin', 'moderator']);
     const adminIds = (adminProfiles || []).map((p: { id: string }) => p.id);
     if (adminIds.length > 0) {
       const { data } = await supabase
         .from('posts')
-        .select('*, author:profiles!author_id(*), channel:channels(*), challenge:challenges(*)')
+        .select(`*, ${PROFILE_AUTHOR_EMBED}, channel:channels(*), challenge:challenges(*)`)
         .in('author_id', adminIds)
         .eq('is_removed', false)
         .is('channel_id', null)

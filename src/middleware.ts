@@ -66,6 +66,7 @@ export async function middleware(request: NextRequest) {
     '/api/automations/run',
     '/api/trials/expire',
     '/api/twilio/inbound',
+    '/api/agent/daily-report',
   ];
   // Routes a signed-in user is still allowed to hit (don't bounce them to /home).
   const allowLoggedIn = [
@@ -75,6 +76,7 @@ export async function middleware(request: NextRequest) {
     '/unsubscribe', '/api/unsubscribe',
     '/api/webhooks/', '/api/push/webhook', '/api/push/event-reminders', '/api/real-estate/reminders',
     '/api/automations/run', '/api/trials/expire', '/api/twilio/inbound',
+    '/api/agent/daily-report',
   ];
   if (pathname === '/' || publicRoutes.some(r => pathname.startsWith(r))) {
     if (user && !allowLoggedIn.some(r => pathname.startsWith(r)) && pathname !== '/') {

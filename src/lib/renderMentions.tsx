@@ -30,7 +30,7 @@ function lookupName(username: string): Promise<string | null> {
     try {
       const supabase = createClient();
       const { data } = await supabase
-        .from('profiles')
+        .from('profiles_public')
         .select('full_name')
         .eq('username', username)
         .maybeSingle();

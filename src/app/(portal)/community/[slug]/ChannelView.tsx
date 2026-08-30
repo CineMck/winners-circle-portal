@@ -4,6 +4,7 @@ import { Channel, Post, Profile, canAccessTier, getTierLabel } from '@/types';
 import PostCard from '@/components/feed/PostCard';
 import PostComposer from '@/components/feed/PostComposer';
 import { createClient } from '@/lib/supabase/client';
+import { PROFILE_AUTHOR_EMBED } from '@/lib/profilePublic';
 import Link from 'next/link';
 
 interface Props {
@@ -24,7 +25,7 @@ export default function ChannelView({ channel, profile, initialPosts, allChannel
     setRefreshing(true);
     const { data } = await supabase
       .from('posts')
-      .select('*, author:profiles!author_id(*), channel:channels(*)')
+      .select(`*, ${PROFILE_AUTHOR_EMBED}, channel:channels(*)`)
       .eq('channel_id', channel.id)
       .eq('is_removed', false)
       .order('is_pinned', { ascending: false })

@@ -35,7 +35,6 @@ export default async function AgentPage() {
     <AgentDashboard
       initialReports={(reports || []) as never}
       members={members || []}
-      cronSecret={process.env.AGENT_CRON_SECRET || ''}
     />
   );
 }

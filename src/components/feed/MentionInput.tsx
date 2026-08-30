@@ -76,7 +76,7 @@ export default function MentionInput({
     if (q.length >= 1) {
       // q is restricted to [a-zA-Z0-9_] by the regex above, so it's safe to interpolate.
       const { data } = await supabase
-        .from('profiles')
+        .from('profiles_public')
         .select('id, username, full_name, avatar_url')
         .or(`username.ilike.${q}*,full_name.ilike.*${q}*`)
         .limit(6);

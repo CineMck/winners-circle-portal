@@ -7,6 +7,28 @@ import { getMux, muxStreamUrl } from '@/lib/mux';
 
 export const dynamic = 'force-dynamic';
 
+const ALLOWED_MUX_ORIGINS = [
+  'https://winnerscircleportal.com',
+  'https://www.winnerscircleportal.com',
+  'https://winners-circle-portal-production.up.railway.app',
+  'capacitor://localhost',
+  'http://localhost',
+];
+
+function muxCorsOrigin(req: NextRequest): string {
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://winnerscircleportal.com').replace(/\/$/, '');
+  const allowed = new Set([...ALLOWED_MUX_ORIGINS, appUrl]);
+  const origin = req.headers.get('origin') || '';
+  if (origin && allowed.has(origin)) return origin;
+  try {
+    const host = new URL(origin).hostname;
+    if (host === 'localhost' || host === '127.0.0.1') return origin;
+  } catch {
+    /* ignore */
+  }
+  return appUrl;
+}
+
 /**
  * POST /api/mux/upload
  * Auth-gated. Creates a Mux direct-upload URL the client uploads to.
@@ -18,8 +40,10 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // Allow the upload to be posted from the browser / Capacitor webview.
-    const origin = req.headers.get('origin') || '*';
+    // Allow the upload to be posted from the browser / Capacitor webview,
+    // but never echo an attacker-controlled Origin as Mux CORS (that would
+    // let any site upload into this Mux account with a stolen session).
+    const origin = muxCorsOrigin(req);
 
     const mux = getMux();
     const upload = await mux.video.uploads.create({
@@ -67,6 +91,11 @@ export async function GET(req: NextRequest) {
     }
 
     const asset = await mux.video.assets.retrieve(upload.asset_id);
+    // passthrough is set to the uploader's user id at create time — refuse
+    // to hand another member's playback URL to a different session.
+    if (asset.passthrough && asset.passthrough !== user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
     if (asset.status === 'errored') {
       return NextResponse.json({ state: 'errored', error: 'Asset processing failed' });
     }
