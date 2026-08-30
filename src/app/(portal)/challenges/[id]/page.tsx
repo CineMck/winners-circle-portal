@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
 import ChallengeFeedView from './ChallengeFeedView';
+import { PROFILE_AUTHOR_EMBED } from '@/lib/profilePublic';
 
 export default async function ChallengePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -21,7 +22,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
 
   const { data: posts } = await supabase
     .from('posts')
-    .select('*, author:profiles!author_id(*)')
+    .select(`*, ${PROFILE_AUTHOR_EMBED}`)
     .eq('challenge_id', id)
     .eq('is_removed', false)
     .order('is_pinned', { ascending: false })

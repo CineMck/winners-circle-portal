@@ -1,6 +1,7 @@
 'use client';
 import { useState, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { PROFILE_AUTHOR_EMBED } from '@/lib/profilePublic';
 import { Profile, getTierColor, getInitials } from '@/types';
 import { uploadToStorage } from '@/lib/upload';
 import { uploadVideoToMux } from '@/lib/muxUpload';
@@ -248,7 +249,7 @@ export default function PostComposer({ currentUser, channelId, challengeId, plac
           media_urls: mediaUrls,
           media_thumbnails: mediaThumbnails,
         })
-        .select('*, author:profiles!author_id(*), channel:channels(*)')
+        .select(`*, ${PROFILE_AUTHOR_EMBED}, channel:channels(*)`)
         .single();
       data = inserted;
       errMsg = error ? error.message : null;

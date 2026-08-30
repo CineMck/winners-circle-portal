@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { Post, Profile } from '@/types';
 import HomeFeed from './HomeFeed';
+import { PROFILE_AUTHOR_EMBED_TABLE, PROFILE_PUBLIC_COLUMNS } from '@/lib/profilePublic';
 
 // The home announcement feed (admin/mod posts) and the leaderboard are identical
 // for every member, so we cache them briefly and share the result across all
@@ -24,7 +25,7 @@ const getHomeGlobals = unstable_cache(
     if (adminIds.length > 0) {
       const { data } = await admin
         .from('posts')
-        .select('*, author:profiles!author_id(*), channel:channels(*), challenge:challenges(*)')
+        .select(`*, ${PROFILE_AUTHOR_EMBED_TABLE}, channel:channels(*), challenge:challenges(*)`)
         .in('author_id', adminIds)
         .eq('is_removed', false)
         .is('channel_id', null)
@@ -37,7 +38,7 @@ const getHomeGlobals = unstable_cache(
 
     const { data: topMembers } = await admin
       .from('profiles')
-      .select('id, full_name, avatar_url, tier, xp_points, username')
+      .select(PROFILE_PUBLIC_COLUMNS)
       .order('xp_points', { ascending: false })
       .limit(5);
 

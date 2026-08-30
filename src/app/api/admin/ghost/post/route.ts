@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminForGhost, getJohnProfileId, ghostSupabaseAdmin } from '@/lib/ghostAuthor';
+import { PROFILE_AUTHOR_EMBED_TABLE } from '@/lib/profilePublic';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
         media_thumbnails: mediaThumbnails,
         ghost_authored_by: auth.adminId,
       })
-      .select('*, author:profiles!author_id(*), channel:channels(*)')
+      .select(`*, ${PROFILE_AUTHOR_EMBED_TABLE}, channel:channels(*)`)
       .single();
 
     if (error) {

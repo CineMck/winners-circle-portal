@@ -14,7 +14,7 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
 
   // Fetch the member being viewed
   const { data: member } = await supabase
-    .from('profiles')
+    .from('profiles_public')
     .select('id, full_name, username, avatar_url, bio, tier, xp_points, created_at')
     .eq('username', username)
     .single();

@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { canAccessGroup, canAccessTier, AccessGroup, MemberTier, ACCESS_GROUP_LABELS } from '@/types';
 import ChannelView from './ChannelView';
 import Link from 'next/link';
+import { PROFILE_AUTHOR_EMBED } from '@/lib/profilePublic';
 
 export default async function ChannelPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -66,7 +67,7 @@ export default async function ChannelPage({ params }: { params: Promise<{ slug: 
 
   const { data: posts } = await supabase
     .from('posts')
-    .select('*, author:profiles!author_id(*), channel:channels(*)')
+    .select(`*, ${PROFILE_AUTHOR_EMBED}, channel:channels(*)`)
     .eq('channel_id', channel.id)
     .eq('is_removed', false)
     .order('is_pinned', { ascending: false })

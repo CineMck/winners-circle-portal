@@ -126,7 +126,7 @@ export default function ConversationView({ conversationId, profile, isGroup, gro
     const missing = [...new Set(messages.map(m => m.sender_id))].filter(id => id && !known.has(id));
     if (missing.length === 0) return;
     supabase
-      .from('profiles')
+      .from('profiles_public')
       .select('id, full_name, avatar_url, tier, username')
       .in('id', missing)
       .then(({ data }) => {
@@ -173,7 +173,7 @@ export default function ConversationView({ conversationId, profile, isGroup, gro
     setManageError('');
     if (!directory) {
       const { data } = await supabase
-        .from('profiles')
+        .from('profiles_public')
         .select('id, full_name, avatar_url, tier, username')
         .order('full_name');
       setDirectory((data as OtherUser[]) || []);

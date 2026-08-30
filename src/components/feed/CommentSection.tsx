@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { PROFILE_AUTHOR_EMBED } from '@/lib/profilePublic';
 import { Comment, Profile } from '@/types';
 import { formatDate, getTierColor, getInitials } from '@/lib/utils';
 import MentionInput, { ResolvedMentions } from './MentionInput';
@@ -23,7 +24,7 @@ export default function CommentSection({ postId, currentUser }: Props) {
   useEffect(() => {
     supabase
       .from('comments')
-      .select('*, author:profiles!author_id(*)')
+      .select(`*, ${PROFILE_AUTHOR_EMBED}`)
       .eq('post_id', postId)
       .eq('is_removed', false)
       .order('created_at', { ascending: true })
@@ -38,7 +39,7 @@ export default function CommentSection({ postId, currentUser }: Props) {
     const { data } = await supabase
       .from('comments')
       .insert({ post_id: postId, author_id: currentUser.id, content })
-      .select('*, author:profiles!author_id(*)')
+      .select(`*, ${PROFILE_AUTHOR_EMBED}`)
       .single();
     if (data) setComments(prev => [...prev, data as Comment]);
 
