@@ -40,7 +40,6 @@ interface Member {
 interface Props {
   initialReports: Report[];
   members: Member[];
-  cronSecret: string;
 }
 
 function Avatar({ member, size = 36 }: { member?: Member; size?: number }) {
@@ -54,7 +53,7 @@ function Avatar({ member, size = 36 }: { member?: Member; size?: number }) {
   );
 }
 
-export default function AgentDashboard({ initialReports, members, cronSecret }: Props) {
+export default function AgentDashboard({ initialReports, members }: Props) {
   const [reports, setReports] = useState<Report[]>(initialReports);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(initialReports[0]?.id || null);
   const [generating, setGenerating] = useState(false);
@@ -87,7 +86,7 @@ export default function AgentDashboard({ initialReports, members, cronSecret }: 
   async function runDailyReport() {
     setGenerating(true);
     try {
-      const res = await fetch(`/api/agent/daily-report?secret=${encodeURIComponent(cronSecret)}`);
+      const res = await fetch('/api/agent/daily-report', { method: 'POST' });
       const data = await res.json();
       if (data.reportId) {
         // Reload reports from server by refreshing

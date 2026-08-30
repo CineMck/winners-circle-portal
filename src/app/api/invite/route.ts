@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { createClient as createServerClient } from '@/lib/supabase/server';
 import { Resend } from 'resend';
+import { escapeHtml } from '@/lib/reMarketing';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -32,6 +33,12 @@ function buildInviteEmail({
   appUrl: string;
 }) {
   const tierLabel = TIER_LABELS[tier] || 'Member';
+  const safeName = escapeHtml(inviterName);
+  const safeEmail = escapeHtml(inviteeEmail);
+  const safeTier = escapeHtml(tierLabel);
+  const safeMessage = escapeHtml(message);
+  const safeInviteUrl = escapeHtml(inviteUrl);
+  const safeAppUrl = escapeHtml(appUrl);
 
   return `<!DOCTYPE html>
 <html>
@@ -63,15 +70,15 @@ function buildInviteEmail({
             You've been invited
           </h2>
           <p style="margin:0 0 24px;font-size:15px;color:#888;">
-            ${inviterName} has invited you to join as a
-            <strong style="color:#c9a84c;">${tierLabel}</strong>.
+            ${safeName} has invited you to join as a
+            <strong style="color:#c9a84c;">${safeTier}</strong>.
           </p>
 
           ${message ? `
           <!-- Custom message -->
           <div style="background:#161616;border-left:3px solid #c9a84c;border-radius:0 8px 8px 0;padding:16px 20px;margin-bottom:28px;">
-            <p style="margin:0;font-size:14px;color:#cccccc;line-height:1.6;font-style:italic;">"${message}"</p>
-            <p style="margin:8px 0 0;font-size:12px;color:#666;">— ${inviterName}</p>
+            <p style="margin:0;font-size:14px;color:#cccccc;line-height:1.6;font-style:italic;">"${safeMessage}"</p>
+            <p style="margin:8px 0 0;font-size:12px;color:#666;">— ${safeName}</p>
           </div>` : ''}
 
           <!-- What you get -->
@@ -94,7 +101,7 @@ function buildInviteEmail({
 
           <!-- CTA Button -->
           <div style="text-align:center;margin:32px 0 24px;">
-            <a href="${inviteUrl}"
+            <a href="${safeInviteUrl}"
               style="display:inline-block;background:#c9a84c;color:#0a0a0a;font-weight:800;font-size:16px;
                      text-decoration:none;padding:16px 40px;border-radius:10px;letter-spacing:0.3px;">
               Accept Invitation →
@@ -140,9 +147,9 @@ function buildInviteEmail({
         <!-- Footer -->
         <tr><td style="padding:24px 0;text-align:center;">
           <p style="margin:0;font-size:12px;color:#444;line-height:1.6;">
-            This invitation was sent to ${inviteeEmail} by ${inviterName}.<br />
+            This invitation was sent to ${safeEmail} by ${safeName}.<br />
             If you weren't expecting this, you can safely ignore it.<br />
-            <a href="${appUrl}" style="color:#c9a84c;text-decoration:none;">winners-circle-portal-production.up.railway.app</a>
+            <a href="${safeAppUrl}" style="color:#c9a84c;text-decoration:none;">winners-circle-portal-production.up.railway.app</a>
           </p>
         </td></tr>
 
